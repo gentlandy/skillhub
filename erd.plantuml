@@ -1,0 +1,43 @@
+@startuml ERD
+
+!define TABLE(x) entity x << (T,#FFAAAA) >>
+
+skinparam linetype ortho
+
+TABLE(participants) {
+    * id : bigint <<PK>>
+    --
+    * name : string
+    * email : string <<unique>>
+    * phone : string
+    address : text
+    * created_at : timestamp
+    * updated_at : timestamp
+}
+
+TABLE(classes) {
+    * id : bigint <<PK>>
+    --
+    * name : string
+    * description : text
+    * instructor : string
+    * created_at : timestamp
+    * updated_at : timestamp
+}
+
+TABLE(registrations) {
+    * id : bigint <<PK>>
+    --
+    * participant_id : bigint <<FK>>
+    * class_id : bigint <<FK>>
+    * registration_date : date
+    * created_at : timestamp
+    * updated_at : timestamp
+    ..
+    <<unique>> participant_id, class_id
+}
+
+participants ||--o{ registrations : "has many"
+classes ||--o{ registrations : "has many"
+
+@enduml

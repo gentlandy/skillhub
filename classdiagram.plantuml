@@ -1,0 +1,308 @@
+@startuml SkillHub Class Diagram
+
+' ========================================
+' LAYOUT CONFIGURATION - VERTICAL LAYOUT
+' ========================================
+skinparam linetype ortho
+skinparam ranksep 60
+skinparam nodesep 40
+left to right direction
+top to bottom direction
+
+' ========================================
+' STYLE CONFIGURATION
+' ========================================
+skinparam class {
+    BackgroundColor White
+    BorderColor #333333
+    ArrowColor #666666
+    FontSize 12
+}
+
+skinparam stereotypeCBackgroundColor #E8E8E8
+
+' ========================================
+' TITLE
+' ========================================
+title SkillHub - Laravel Application Class Diagram
+
+' ========================================
+' LARAVEL FRAMEWORK CLASSES (Abstract)
+' ========================================
+package "Laravel Framework" #F5F5F5 {
+
+    abstract class "Illuminate\\Database\\Eloquent\\Model" as Model {
+        # id : int
+        # created_at : timestamp
+        # updated_at : timestamp
+        --
+        + save() : bool
+        + delete() : bool
+        + update(array $attributes) : bool
+        + find(int $id) : Model
+        + all() : Collection
+        + where() : Builder
+        + with() : Builder
+    }
+
+    abstract class "Illuminate\\Foundation\\Auth\\User" as Authenticatable {
+        + getAuthIdentifier() : mixed
+        + getAuthPassword() : string
+        + getRememberToken() : string
+        + setRememberToken(string $value) : void
+    }
+
+    abstract class "Illuminate\\Support\\ServiceProvider" as ServiceProvider {
+        # app : Application
+        --
+        + {abstract} register() : void
+        + {abstract} boot() : void
+    }
+
+    abstract class "App\\Http\\Controllers\\Controller" as BaseController {
+    }
+
+    interface "Illuminate\\Database\\Eloquent\\Relations\\HasMany" as HasMany {
+    }
+
+    interface "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo" as BelongsTo {
+    }
+
+    interface "Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany" as BelongsToMany {
+    }
+
+}
+
+' ========================================
+' TRAITS
+' ========================================
+package "Traits" #FFFACD {
+
+    interface "HasFactory" as HasFactory <<trait>> {
+        + factory() : Factory
+    }
+
+    interface "Notifiable" as Notifiable <<trait>> {
+        + notify(Notification $notification) : void
+        + notifications() : HasMany
+    }
+
+}
+
+' ========================================
+' MODEL CLASSES
+' ========================================
+package "App\\Models" #E6F3FF {
+
+    class User {
+        - id : int
+        - name : string
+        - email : string {unique}
+        - email_verified_at : datetime {nullable}
+        - password : string {hidden}
+        - remember_token : string {nullable}
+        - created_at : timestamp
+        - updated_at : timestamp
+        __
+        # $fillable : array = ['name', 'email', 'password']
+        # $hidden : array = ['password', 'remember_token']
+        --
+        # casts() : array
+    }
+
+    class Classes {
+        - id : int
+        - name : string
+        - description : text
+        - instructor : string
+        - created_at : timestamp
+        - updated_at : timestamp
+        __
+        # $table : string = 'classes'
+        # $fillable : array = ['name', 'description', 'instructor']
+        --
+        + registrations() : HasMany
+        + participants() : BelongsToMany
+        + hasRegistrations() : bool
+        + getTotalParticipants() : int
+        + getParticipants() : Collection
+        + getClassInfo() : array
+        + getTruncatedDescription(int $length = 100) : string
+    }
+
+    class Participant {
+        - id : int
+        - name : string
+        - email : string {unique}
+        - phone : string
+        - address : text {nullable}
+        - created_at : timestamp
+        - updated_at : timestamp
+        __
+        # $fillable : array = ['name', 'email', 'phone', 'address']
+        --
+        + registrations() : HasMany
+        + classes() : BelongsToMany
+        + hasRegistrations() : bool
+        + getClasses() : Collection
+        + getFullInfo() : array
+        + getFormattedPhone() : string
+        + getDisplayNameWithEmail() : string
+    }
+
+    class Registration {
+        - id : int
+        - participant_id : int {FK}
+        - class_id : int {FK}
+        - registration_date : date
+        - created_at : timestamp
+        - updated_at : timestamp
+        __
+        # $fillable : array = ['participant_id', 'class_id', 'registration_date']
+        # $casts : array = ['registration_date' => 'date']
+        --
+        + participant() : BelongsTo
+        + class() : BelongsTo
+        + getRegistrationInfo() : array
+    }
+
+}
+
+' ========================================
+' CONTROLLER CLASSES
+' ========================================
+package "App\\Http\\Controllers" #FFE6E6 {
+
+    class ClassController {
+        --
+        + index() : View
+        + create() : View
+        + store(Request $request) : RedirectResponse
+        + show(Classes $class) : View
+        + edit(Classes $class) : View
+        + update(Request $request, Classes $class) : RedirectResponse
+        + destroy(Classes $class) : RedirectResponse
+    }
+
+    class ParticipantController {
+        --
+        + index() : View
+        + create() : View
+        + store(Request $request) : RedirectResponse
+        + show(Participant $participant) : View
+        + edit(Participant $participant) : View
+        + update(Request $request, Participant $participant) : RedirectResponse
+        + destroy(Participant $participant) : RedirectResponse
+    }
+
+    class RegistrationController {
+        --
+        + index() : View
+        + create() : View
+        + store(Request $request) : RedirectResponse
+        + show(Registration $registration) : View
+        + destroy(Registration $registration) : RedirectResponse
+        + participantClasses(Participant $participant) : View
+        + classParticipants(Classes $class) : View
+    }
+
+}
+
+' ========================================
+' SERVICE PROVIDER
+' ========================================
+package "App\\Providers" #E6FFE6 {
+
+    class AppServiceProvider {
+        --
+        + register() : void
+        + boot() : void
+    }
+
+}
+
+' ========================================
+' INHERITANCE RELATIONSHIPS
+' ========================================
+Model <|-- Classes
+Model <|-- Participant
+Model <|-- Registration
+Authenticatable <|-- User
+Model <|-- Authenticatable
+ServiceProvider <|-- AppServiceProvider
+BaseController <|-- ClassController
+BaseController <|-- ParticipantController
+BaseController <|-- RegistrationController
+
+' ========================================
+' TRAIT USAGE (REALIZATION)
+' ========================================
+HasFactory <|.. Classes : <<uses>>
+HasFactory <|.. Participant : <<uses>>
+HasFactory <|.. Registration : <<uses>>
+HasFactory <|.. User : <<uses>>
+Notifiable <|.. User : <<uses>>
+
+' ========================================
+' MODEL RELATIONSHIPS
+' ========================================
+Registration "0..*" --o "1" Participant : belongs to >
+Registration "0..*" --o "1" Classes : belongs to >
+Participant "0..*" -- "0..*" Classes : enrolled in\n(via registrations)
+
+' ========================================
+' CONTROLLER DEPENDENCIES
+' ========================================
+ClassController ..> Classes : <<uses>>
+ParticipantController ..> Participant : <<uses>>
+RegistrationController ..> Registration : <<uses>>
+RegistrationController ..> Participant : <<uses>>
+RegistrationController ..> Classes : <<uses>>
+
+' ========================================
+' DATABASE SCHEMA NOTES
+' ========================================
+note right of Registration
+  **Pivot Table**
+  --
+  UNIQUE(participant_id, class_id)
+  --
+  Foreign Keys:
+  - participant_id -> participants.id (CASCADE)
+  - class_id -> classes.id (CASCADE)
+end note
+
+note bottom of Classes
+  **Validation Rules**
+  --
+  name: required|string|max:255
+  description: required|string
+  instructor: required|string|max:255
+  --
+  Cannot delete if has registrations
+end note
+
+note bottom of Participant
+  **Validation Rules**
+  --
+  name: required|string|max:255
+  email: required|email|unique
+  phone: required|string|max:20
+  address: nullable|string
+  --
+  Cannot delete if has registrations
+end note
+
+' ========================================
+' LEGEND
+' ========================================
+legend bottom
+  |= Symbol |= Meaning |
+  | <&arrow-thick-left> | Inheritance (extends) |
+  | <&ellipses> | Implementation/Uses (trait) |
+  | <&link-intact> | Association |
+  | o-- | Aggregation (belongs to) |
+  | ..> | Dependency (uses) |
+endlegend
+
+@enduml
